@@ -13,7 +13,7 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
-/** Works where crypto.randomUUID doesn't, such as inside Study Timer. */
+/** Works where crypto.randomUUID doesn't, such as inside Mustang. */
 export const newID = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
@@ -69,7 +69,7 @@ export function ask({ title, intro, fields, action, save }) {
     if (await attempt(go, () => save(values))) dialog.close();
   } }, h('h2', {}, title), intro && h('p', { class: 'muted' }, intro), rows,
     h('div', { class: 'row end' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), go)));
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => { document.body.append(...dialog.querySelectorAll('.toast')); dialog.remove(); }); // A thank-you outlives its dialog.
   document.body.append(dialog);
   dialog.showModal();
 }

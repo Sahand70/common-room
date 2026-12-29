@@ -2,7 +2,7 @@
 // live site, so the demo and the tests go through the same access rules real students would.
 import { PGlite } from 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.4/dist/index.js';
 
-const MIGRATIONS = ['20261228000001_community.sql', '20261228000002_free_version.sql', '20261229000003_profiles.sql'];
+const MIGRATIONS = ['20261228000001_community.sql', '20261228000002_free_version.sql', '20261229000003_profiles.sql', '20261229000004_profile_details.sql', '20261229000005_crew.sql', '20261229000006_moonlight.sql'];
 
 // The parts of Supabase the migration expects to find already there.
 const SUPABASE_STANDINS = `

@@ -1,4 +1,5 @@
 import { avatar, showProfile } from './profile.js';
+import { roleBadge } from './crew.js';
 import { h, ask, attempt, confirmFirst, plural, size, toast, when } from './ui.js';
 
 // Each view fills `body` and returns a function that refreshes it when something changes in the course.
@@ -6,7 +7,7 @@ import { h, ask, attempt, confirmFirst, plural, size, toast, when } from './ui.j
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Who posted it and when. The name opens their profile. */
-const byline = ({ backend }, item, more = '') => h('small', { class: 'by' }, avatar(item.author, 'tiny'), h('button', { type: 'button', class: 'quiet', disabled: !item.author.id, onclick: () => showProfile(backend, item.author.id) }, item.author.name), ` ${when(item.at)}${more}`);
+const byline = ({ backend, me, roles }, item, more = '') => h('small', { class: 'by' }, avatar(item.author, 'tiny'), h('button', { type: 'button', class: 'quiet', disabled: !item.author.id, onclick: () => showProfile(backend, item.author.id, me) }, item.author.name), ' ', roleBadge(roles.get(item.author.id)), ` ${when(item.at)}${more}`);
 
 function postMenu({ backend, me, course }, type, item, done) {
   const mine = item.author.id === me.id;
@@ -45,7 +46,7 @@ export function chat(ctx) {
     const rows = all.map((m, i) => {
       const prev = all[i - 1], joined = prev && prev.author.id === m.author.id && new Date(m.at) - new Date(prev.at) < 300000;
       return h('article', { class: (joined ? 'joined' : '') + (m.author.id === me.id ? ' mine' : '') + (fresh.has(m.id) ? ' new' : '') },
-        !joined && h('header', {}, avatar(m.author), h('button', { class: 'quiet', disabled: !m.author.id, onclick: () => showProfile(backend, m.author.id) }, h('strong', {}, m.author.name)), h('time', {}, when(m.at))), h('div', { class: 'line' }, h('p', {}, m.body), postMenu(ctx, 'message', m, () => { older = older.filter(o => o.id !== m.id); load(); })));
+        !joined && h('header', {}, avatar(m.author), h('button', { class: 'quiet', disabled: !m.author.id, onclick: () => showProfile(backend, m.author.id, me) }, h('strong', {}, m.author.name)), roleBadge(ctx.roles.get(m.author.id)), h('time', {}, when(m.at))), h('div', { class: 'line' }, h('p', {}, m.body), postMenu(ctx, 'message', m, () => { older = older.filter(o => o.id !== m.id); load(); })));
     });
     const more = (older.length ? oldest : shown.length === 50) && h('button', { class: 'quiet', onclick: async e => {
       const batch = await attempt(e.currentTarget, () => backend.call('list_messages', { channel: channel.id, before: all[0].id }));
@@ -101,6 +102,9 @@ export function questions(ctx) {
     input.value = force ? '' : draft;
     const go = h('button', { class: 'primary' }, 'Post Answer');
     const act = (name, id) => e => attempt(e.currentTarget, async () => { await backend.call(name, { answer: id }); await loadOne(); });
+    // The person who asked, the captain, or a navigator while nobody has chosen yet. Never about your own answer.
+    const role = ctx.roles.get(me.id), own = a => a?.author.id === me.id;
+    const canChoose = (q, a) => q.author.id === me.id || !own(a) && !own(q.answers.find(x => x.id === q.accepted)) && (role === 'captain' || role === 'navigator' && !q.accepted);
     body.replaceChildren(
       h('button', { class: 'quiet', onclick: back }, '← All questions'),
       h('article', { class: 'card' }, h('h3', {}, q.title), q.body && h('p', { class: 'body' }, q.body), h('footer', {}, byline(ctx, q), postMenu(ctx, 'question', q, back))),
@@ -108,7 +112,7 @@ export function questions(ctx) {
       ...q.answers.map(a => h('article', { class: 'card answer' + (a.id === q.accepted ? ' accepted' : '') },
         h('button', { class: 'vote', 'aria-pressed': String(a.voted), disabled: a.author.id === me.id, title: a.author.id === me.id ? 'Your own answer' : 'This helped', 'aria-label': `This helped, ${plural(a.votes, 'vote')}`, onclick: act('toggle_vote', a.id) }, '▲', h('b', {}, String(a.votes))),
         h('div', {}, a.id === q.accepted && h('span', { class: 'badge good' }, '✓ This solved it'), h('p', { class: 'body' }, a.body),
-          h('footer', {}, byline(ctx, a), q.author.id === me.id && h('button', { class: 'quiet', onclick: act('accept_answer', a.id) }, a.id === q.accepted ? 'Unmark' : 'This Solved It'), postMenu(ctx, 'answer', a, () => loadOne()))))),
+          h('footer', {}, byline(ctx, a), canChoose(q, a) && h('button', { class: 'quiet', onclick: act('accept_answer', a.id) }, a.id === q.accepted ? 'Unmark' : 'This Solved It'), postMenu(ctx, 'answer', a, () => loadOne()))))),
       h('form', { class: 'card answer-form', onsubmit: async e => { e.preventDefault(); if (await attempt(go, () => backend.call('answer_question', { question: q.id, body: input.value }))) { input.value = ''; await loadOne(true); } } },
         h('label', {}, h('span', {}, 'Your answer'), input), h('div', { class: 'row end' }, go)));
   };
@@ -191,7 +195,7 @@ export function guide(ctx) {
 // ---------------------------------------------------------------- reports, for moderators
 
 export function moderation(ctx) {
-  const { backend, course, body } = ctx;
+  const { backend, course, body, me } = ctx;
   let last;
   const load = async () => {
     const items = await backend.call('list_reports', { course: course.id });
@@ -199,6 +203,8 @@ export function moderation(ctx) {
     last = items;
     body.replaceChildren(...(items.length ? items.map(r => h('article', { class: 'card' }, h('span', { class: 'badge warn' }, `Reported ${r.target_type === 'resource' ? 'file' : r.target_type}`), h('p', { class: 'body' }, r.about || 'Already deleted'), h('p', { class: 'muted' }, `Reason: ${r.reason}`),
       h('div', { class: 'row' }, h('button', { onclick: e => attempt(e.currentTarget, async () => { await backend.call('dismiss_report', { report: r.id }); await load(); }) }, 'Keep It'),
+        r.target_type === 'profile' ? [h('button', { onclick: () => showProfile(backend, r.target_id, me) }, 'See Profile'),
+          h('button', { class: 'quiet', onclick: () => confirmFirst('Clear this profile?', 'This removes their picture, status, program and the line about them. Their name and posts stay.', 'Clear', async () => { await backend.clearProfile(await backend.call('get_profile', { who: r.target_id }) ?? { id: r.target_id }); await load(); }) }, 'Clear Profile')] :
         h('button', { class: 'quiet', onclick: () => confirmFirst('Delete this?', 'It can\'t be brought back.', 'Delete', async () => {
           const file = r.target_type === 'resource' && (await backend.call('list_resources', { course: course.id })).find(f => f.id === r.target_id);
           if (file) await backend.removeFile(file); else await backend.call('remove_post', { target_type: r.target_type, target_id: r.target_id });

@@ -1,4 +1,4 @@
-/* The same look as Study Timer: purple ink on white paper, or on a night sky in dark mode. */
+/* The same look as Mustang: purple ink on white paper, or on a night sky in dark mode. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#fdfaff, #160a38); --side: light-dark(#f4eeff, #1c0b4a); --surface: light-dark(#ffffff, #22124f);
@@ -73,7 +73,7 @@ main > * { width: 100%; max-width: 900px; margin-inline: auto }
 .channels button:not(.quiet) { border: 0; background: none; text-align: left; padding: 5px 9px; color: var(--muted) }
 .channels button[aria-current] { background: color-mix(in srgb, var(--trim) 18%, transparent); color: var(--ink); font-weight: 600 }
 .talk { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px } .about { font-size: .88rem }
-.messages { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; padding-right: 6px }
+.messages { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; padding: 0 6px 0 3px }
 .messages article { position: relative; padding: 11px 0 0 46px } .messages article.joined { padding-top: 2px } .messages article:first-of-type { margin-top: auto }
 .messages header { display: flex; gap: 9px; align-items: baseline } .messages header .quiet { color: var(--ink); font-size: 1rem; padding: 0 } .messages header .avatar { position: absolute; left: 0; top: 12px } .mine header strong { color: var(--accent) }
 .messages .line { display: flex; gap: 10px; justify-content: space-between; align-items: baseline }
@@ -84,14 +84,15 @@ main > * { width: 100%; max-width: 900px; margin-inline: auto }
 .composer { display: flex; gap: 8px } .composer textarea { resize: none; field-sizing: content; max-height: 150px }
 
 .avatar { width: 34px; height: 34px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; vertical-align: middle } span.avatar { border: 1.5px solid var(--outline); background: var(--side); color: var(--accent); font-weight: 700; font-size: .95rem }
-img.avatar { box-shadow: 0 0 0 1.5px var(--outline) }
+img.avatar { box-shadow: 0 0 0 1.5px var(--outline) } img.photo { object-fit: cover; background: var(--side) }
 .avatar.tiny { width: 22px; height: 22px; margin-right: 6px } span.avatar.tiny { font-size: .7rem } .avatar.large { width: 104px; height: 104px } span.avatar.large { font-size: 2.6rem }
 .by .quiet { font-size: inherit; padding: 0 } button:disabled.quiet { opacity: 1; color: var(--muted); text-decoration: none }
 .person { display: flex; gap: 18px; align-items: center } .person > div { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere }
 .avatars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px } .avatars button { padding: 8px; border-color: transparent; background: none } .avatars .avatar { width: 100%; max-width: 104px; height: auto; aspect-ratio: 1; margin: auto; display: block }
 .avatars button[aria-pressed=true] { border: 2px solid var(--accent); background: color-mix(in srgb, var(--trim) 18%, transparent) }
 .facts { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 28px } .facts dt { font-size: .82rem; color: var(--muted) } .facts dd { margin: 0; font-size: 1.3rem; font-weight: 600 }
-.view > .card .row input { flex: 1; width: auto; min-width: 160px }
+.view > .card .row input { flex: 1; width: auto; min-width: 160px } [hidden] { display: none !important }
+.pair { display: grid; grid-template-columns: 2fr 1fr; gap: 15px } @media (max-width: 560px) { .pair { grid-template-columns: 1fr } }
 
 .question { text-align: left; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 14px; background: var(--surface) }
 .question:hover { transform: translateY(-1px) } .question strong, .question small { display: block; overflow-wrap: anywhere }
@@ -101,6 +102,37 @@ footer { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center }
 .vote { display: grid; justify-items: center; line-height: 1.2; align-self: start; padding: 7px 11px } .vote[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
 .badge { justify-self: start; font-size: .85rem; padding: 2px 9px; border-radius: 6px; background: color-mix(in srgb, var(--trim) 16%, transparent) }
 .badge.good { color: var(--good) } .badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent) }
+
+.role { display: inline-block; font-size: .75rem; line-height: 1.5; font-weight: 600; padding: 0 7px; border-radius: 6px; border: 1.2px solid var(--trim); color: var(--accent); white-space: nowrap }
+.role.captain { background: var(--accent); border-color: var(--accent); color: var(--on-accent) } .captain-card .role { justify-self: start }
+.marka { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap } .marka img { width: 1.35em; height: 1.35em } .marka .word { color: var(--muted); font-size: .85em } .facts .marka .word { display: none }
+button.name { font: inherit; font-weight: 600; color: var(--ink); padding: 0; text-align: left; overflow-wrap: anywhere }
+.avatar.medium { width: 64px; height: 64px } span.avatar.medium { font-size: 1.6rem }
+.team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 16px } .team li { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center } .team .name { text-align: center }
+.earn { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .9rem; color: var(--muted) } .earn b { color: var(--accent) }
+.ranking { list-style: none; margin: 0 -10px; padding: 0 } .ranking li { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 10px; border-top: 1px solid var(--line) } .ranking li:first-child { border: 0 }
+.ranking small { display: block } .ranking .place { font-weight: 700; text-align: center } .ranking .mine { background: color-mix(in srgb, var(--trim) 13%, transparent); border-radius: 8px }
+
+.moon-link { flex: none } .moon-link img { width: 26px; height: 26px; margin-left: -7px; border-radius: 50% }
+.shell.alone { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) } .shell.alone nav { display: none }
+.moonlight .card { max-width: 560px; width: 100%; margin-inline: auto } .moonlight fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px } .moonlight legend { padding: 0; margin-bottom: 6px; font-size: .9rem; color: var(--muted) }
+.moonlight form.card { gap: 16px } .moonlight .row.ages input { flex: none; width: 84px; min-width: 0 } .quiet.left { justify-self: start; padding: 0 } input[type=number], input[type=date] { font-variant-numeric: tabular-nums } input[type=date] { max-width: 220px }
+.chip { display: inline-block; cursor: pointer; position: relative } .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; padding: 0 }
+.chip span { display: block; padding: 5px 13px; border: 1.4px solid var(--outline); border-radius: var(--hand); color: var(--ink) !important; font-size: 1rem !important } .chip input:checked + span { background: var(--accent); color: var(--on-accent) !important } .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px }
+.deck { position: relative; display: grid; width: min(400px, 100%); margin: 4px auto 0 } .deck > * { grid-area: 1 / 1; z-index: 1 }
+.moonlight .swipe { padding: 0; gap: 0; overflow: hidden; align-content: start; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .28s ease-out, opacity .28s } .swipe.held { transition: none; cursor: grabbing } .swipe.leaving { opacity: 0 } .swipe.behind { transform: scale(.96) translateY(16px); z-index: 0; pointer-events: none } .swipe.behind > * { visibility: hidden }
+.swipe img { pointer-events: none } .face { position: relative; background: var(--side); border-bottom: 1.4px solid var(--outline); display: grid; place-items: center; aspect-ratio: 1.3; overflow: hidden }
+.avatar.huge { width: 66%; height: auto; aspect-ratio: 1 } span.avatar.huge { font-size: 6rem } img.photo.huge { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; position: absolute; inset: 0 }
+.facts-of { padding: 16px 18px; display: grid; gap: 7px; justify-items: start; overflow-wrap: anywhere }
+.stamp { position: absolute; top: 18px; padding: 2px 14px; font: 700 1.5rem ui-serif, "New York", Georgia, serif; border: 3px solid var(--accent); border-radius: var(--hand); background: var(--surface); color: var(--accent); opacity: 0; transition: opacity .12s } .stamp.yes { left: 18px; rotate: -12deg } .stamp.no { right: 18px; rotate: 12deg; border-color: var(--muted); color: var(--muted) } .swipe.yes .stamp.yes, .swipe.no .stamp.no { opacity: 1 }
+.choices { display: flex; justify-content: center; gap: 26px; padding: 6px 0 14px } .choice { width: 62px; height: 62px; border-radius: 50%; font-size: 1.5rem; line-height: 1; padding: 0 } .choice.like { background: var(--accent); color: var(--on-accent); font-size: 1.8rem } .choice.like:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--trim)) }
+.moon { width: 110px; height: 110px } .count-dot { display: inline-block; margin-left: 7px; min-width: 20px; padding: 0 6px; border-radius: 10px; font-size: .78rem; font-weight: 600; background: var(--accent); color: var(--on-accent) }
+.matched { text-align: center } .matched .row { justify-content: center; margin-top: 16px } .pairing { display: flex; justify-content: center; margin-bottom: 14px } .pairing > :first-child { rotate: -6deg } .pairing > :last-child { rotate: 6deg; margin-left: -14px; background: var(--side) }
+.people { list-style: none; margin: 0; padding: 8px !important; gap: 0 } .people li + li { border-top: 1px solid var(--line) } .match { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 10px }
+.match strong, .match small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .match .dot { background: var(--trim) }
+.whisper { flex: 1; min-height: 320px; grid-template-rows: auto minmax(0, 1fr) auto } .whisper .messages { gap: 6px; outline-offset: -2px } .whisper header { border-bottom: 1px solid var(--line); padding-bottom: 8px }
+.bubble { align-self: flex-start; max-width: 78%; width: fit-content; padding: 7px 13px; border: 1.3px solid var(--line); border-radius: var(--hand); background: var(--side); white-space: pre-wrap; overflow-wrap: anywhere } .bubble.mine { align-self: flex-end; background: var(--accent); border-color: var(--accent); color: var(--on-accent) } details .bubble { margin-top: 6px } details .bubble.mine { margin-left: auto }
+.whisper .bubble:first-child, .whisper .first { margin-top: auto } .whisper .first { align-self: center } .about-match { display: grid; gap: 8px; justify-items: center; text-align: center } .about-match .badge { justify-self: center }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px } .chips button { padding: 3px 11px; font-size: .9rem } .chips button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
 .file { grid-template-columns: auto minmax(0, 1fr); gap: 14px } .file > div { display: grid; gap: 4px; overflow-wrap: anywhere }

@@ -27,6 +27,27 @@ export async function liveBackend() {
     },
     download: async r => must(await db.storage.from('resources').createSignedUrl(r.path, 60, { download: r.file_name })).signedUrl,
     async removeFile(r) { must(await db.storage.from('resources').remove([r.path])); await this.call('remove_post', { target_type: 'resource', target_id: r.id }); },
+    picture: async path => must(await db.storage.from('avatars').download(path)),
+    async savePicture(me, picture) {
+      const stored = db.storage.from('avatars');
+      const tidy = async keep => {
+        const old = must(await stored.list(me.id)).map(f => `${me.id}/${f.name}`).filter(p => p !== keep);
+        if (old.length) must(await stored.remove(old));
+      };
+      let photo = null;
+      if (picture) {
+        await tidy(me.photo); // Leftovers from an upload that was cut short.
+        photo = `${me.id}/${newID()}`;
+        must(await stored.upload(photo, picture, { contentType: 'image/jpeg' }));
+      }
+      const now = await this.call('update_profile', { changes: { photo } });
+      await tidy(photo).catch(() => {}); // Tried again with the next picture.
+      return now;
+    },
+    async clearProfile(person) {
+      if (person.photo) must(await db.storage.from('avatars').remove([person.photo]));
+      await this.call('clear_profile', { who: person.id });
+    },
     watch(course, changed) {
       const channel = db.channel('course-' + course);
       for (const table of ['messages', 'questions', 'answers', 'resources', 'tips'])

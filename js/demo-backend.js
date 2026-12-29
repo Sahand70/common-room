@@ -9,7 +9,7 @@ export async function demoBackend() {
   for (const name of ['Maya', 'Sam', 'Lee']) {
     people[name] = await addUser(`${name.toLowerCase()}@uwo.ca`);
     await call(people[name], 'save_profile', { name: `${name} (demo)` });
-    await call(people[name], 'edit_profile', { name: `${name} (demo)`, ...{ Maya: { avatar: 'owl', status: 'helping' }, Sam: { avatar: 'whale' }, Lee: {} }[name] });
+    await call(people[name], 'update_profile', { changes: { Maya: { avatar: 'owl', status: 'Free to help', program: 'Medical Sciences', year: '3', bio: 'Happy to explain mechanisms.' }, Sam: { avatar: 'whale', program: 'Biology', year: '2' }, Lee: { program: 'Chemistry', year: '4' } }[name] });
   }
   let me = people.Sam;
   const tell = table => watchers.forEach(w => w(table));
@@ -58,6 +58,25 @@ export async function demoBackend() {
     ['Lee', 'professor', 'Sample tip: how the professor explains things and answers questions.'],
     ['Maya', 'tips', 'Sample tip: what helped you the most.']]) await call(people[who], 'add_tip', { course: chem, section, body });
 
+  await call(people.Maya, 'set_role', { course: chem, who: people.Lee, role: 'captain' });
+  await call(people.Maya, 'set_role', { course: chem, who: people.Sam, role: 'navigator' });
+
+  // Moonlight, with a few people who aren't in the student menu. Two of them already like Sam.
+  const joins = (who, born, gender, wants, seeking, about) => call(who, 'save_moonlight', { born, gender, wants, seeking, about, from_age: 18, to_age: 35, avoid_classmates: false });
+  await joins(people.Sam, '2006-04-12', 'man', ['woman', 'man', 'nonbinary'], 'unsure', 'Will trade lab notes for coffee.');
+  await joins(people.Maya, '2005-09-30', 'woman', ['man', 'nonbinary'], 'serious', 'Night owl. Knows every quiet corner of Weldon.');
+  for (const [name, born, gender, avatar, program, year, seeking, about] of [
+    ['Noor', '2005-02-18', 'nonbinary', 'planet', 'Astronomy', '3', 'casual', 'Meet me at the Cronyn Observatory.'],
+    ['Theo', '2004-07-03', 'man', 'tree', 'Music', '4', 'serious', 'I play cello on the hill when it\'s warm.'],
+    ['Ivy', '2006-01-25', 'woman', 'bird', 'Geography', '2', 'unsure', 'Looking for someone to get lost with. I bring the map.']]) {
+    const id = await addUser(`${name.toLowerCase()}@uwo.ca`);
+    await call(id, 'save_profile', { name: `${name} (demo)` });
+    await call(id, 'update_profile', { changes: { avatar, program, year } });
+    await joins(id, born, gender, ['woman', 'man', 'nonbinary'], seeking, about);
+    if (name === 'Noor') await call(id, 'swipe', { who: people.Sam, liked: true });
+  }
+  await call(people.Maya, 'swipe', { who: people.Sam, liked: true });
+
   return {
     isDemo: true,
     people: Object.keys(people),
@@ -74,6 +93,25 @@ export async function demoBackend() {
     async removeFile(r) {
       await as(me, tx => tx.query('delete from storage.objects where name = $1', [r.path]));
       await this.call('remove_post', { target_type: 'resource', target_id: r.id });
+    },
+    picture: async path => {
+      if (!await as(me, async tx => (await tx.query(`select 1 from storage.objects where bucket_id = 'avatars' and name = $1`, [path])).rows.length)) throw new Error('No such picture.');
+      return files.get(path);
+    },
+    async savePicture(person, picture) {
+      let photo = null;
+      if (picture) {
+        photo = `${person.id}/${newID()}`;
+        await as(me, tx => tx.query(`insert into storage.objects (bucket_id, name) values ('avatars', $1)`, [photo]));
+        files.set(photo, picture);
+      }
+      const now = await this.call('update_profile', { changes: { photo } });
+      await as(me, tx => tx.query(`delete from storage.objects where bucket_id = 'avatars' and split_part(name, '/', 1) = $1 and name is distinct from $2`, [person.id, photo]));
+      return now;
+    },
+    async clearProfile(person) {
+      await as(me, tx => tx.query(`delete from storage.objects where bucket_id = 'avatars' and name = $1`, [person.photo]));
+      await this.call('clear_profile', { who: person.id });
     },
     watch(course, changed) { watchers.add(changed); return () => watchers.delete(changed); },
   };
