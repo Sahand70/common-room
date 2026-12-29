@@ -62,7 +62,7 @@ function layout() {
   app.stop();
   const { course, backend } = app;
   root.replaceChildren(
-    backend.isDemo && demoBar(),
+    ...(backend.isDemo ? [demoBar()] : []),
     h('div', { class: 'shell' },
       h('nav', { 'aria-label': 'Your courses' },
         h('h1', { class: 'brand' }, 'Common Room'),
