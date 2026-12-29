@@ -1,0 +1,119 @@
+/* The same old-study look as Study Timer: ivory paper and navy ink by day, walnut and brass by night. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f3ecdd, #17130f); --side: light-dark(#eae0cb, #1d1813); --surface: light-dark(#fffcf5, #231e18);
+  --ink: light-dark(#2b2419, #f1e8d8); --muted: light-dark(#6a5f4f, #b3a78f); --line: light-dark(#ddd0b5, #40382e);
+  --brass: light-dark(#a8843f, #cfa75a); --accent: light-dark(#27405f, #cfa75a); --on-accent: light-dark(#fffcf5, #231e18);
+  --good: light-dark(#1d6b34, #7cc98f); --warn: light-dark(#8a3d12, #f0a67a);
+  --s0: light-dark(#257de0, #338ced); --s1: light-dark(#f47230, #e76624); --s2: light-dark(#00b894, #00a888); --s3: light-dark(#f2a600, #d28e05);
+  --s4: light-dark(#ee7fac, #e24d8b); --s5: light-dark(#008a17, #0aac23); --s6: light-dark(#6a4ce2, #9887ef); --s7: light-dark(#ec4647, #eb6263);
+}
+.slot0 { --slot: var(--s0) } .slot1 { --slot: var(--s1) } .slot2 { --slot: var(--s2) } .slot3 { --slot: var(--s3) }
+.slot4 { --slot: var(--s4) } .slot5 { --slot: var(--s5) } .slot6 { --slot: var(--s6) } .slot7 { --slot: var(--s7) }
+
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0 }
+body { background: var(--page); color: var(--ink); font: 16px/1.5 ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif; font-variant-numeric: lining-nums }
+#app { height: 100dvh; display: flex; flex-direction: column }
+h1, h2, h3, h4, p { margin: 0 } h2 { font-size: 1.45rem } h3 { font-size: 1.15rem }
+h4 { margin-top: 10px; font-size: .95rem; color: var(--muted) }
+small, time { font-size: .82rem; color: var(--muted); font-weight: 400 }
+.muted { color: var(--muted) }
+a { color: var(--accent) }
+.loading { margin: auto; color: var(--muted) }
+
+button, input, textarea, select { font: inherit; color: inherit }
+button { cursor: pointer; padding: 6px 13px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent); background: color-mix(in srgb, var(--brass) 9%, transparent); transition: background .15s, transform .15s }
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--brass) 20%, transparent) }
+button:active:not(:disabled) { transform: scale(.97) }
+button:disabled { opacity: .5; cursor: default }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600 }
+button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, white) }
+button.quiet { border: 0; background: none; padding: 2px 4px; color: var(--accent); font-size: .88rem }
+button.quiet:hover { text-decoration: underline; background: none }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+input:not([type=checkbox]), textarea, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--page) }
+textarea { resize: vertical }
+label { display: grid; gap: 4px } label > span:first-child { font-size: .9rem; color: var(--muted) }
+label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start } label.check > span { color: var(--ink); font-size: 1rem } label.check input { margin-top: 6px }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap } .row.end { justify-content: flex-end } .row.spread { justify-content: space-between }
+
+.card { background: var(--surface); border: 1px solid color-mix(in srgb, var(--brass) 45%, transparent); border-radius: 10px; padding: 18px; display: grid; gap: 10px;
+  outline: 1px solid color-mix(in srgb, var(--brass) 18%, transparent); outline-offset: -5px }
+.empty { justify-items: center; text-align: center; padding: 36px 18px }
+.gate { margin: auto; width: min(420px, calc(100% - 32px)); padding: 30px; gap: 16px; animation: rise .5s both }
+.gate h1 { font-size: 1.7rem }
+
+.demo { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: center; align-items: center; padding: 7px 14px; background: var(--accent); color: var(--on-accent); font-size: .9rem }
+.demo label { display: flex; align-items: center; gap: 8px; white-space: nowrap } .demo select { width: auto; padding: 2px 6px; color: var(--ink) }
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) }
+nav { background: var(--side); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto }
+.brand { font-size: 1.35rem; padding: 0 8px 10px; border-bottom: 1.5px solid color-mix(in srgb, var(--brass) 50%, transparent) }
+nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
+.course { width: 100%; display: flex; gap: 11px; align-items: center; text-align: left; border-color: transparent; background: none; padding: 7px 9px }
+.course strong, .course small { display: block; line-height: 1.3 }
+.course[aria-current] { background: var(--surface); border-color: color-mix(in srgb, var(--brass) 45%, transparent) }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--slot); flex: none; transition: transform .25s } .course[aria-current] .dot { transform: scale(1.35) }
+.who { margin-top: auto; padding: 10px 8px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: .92rem } .who span { flex: 1 1 100% }
+
+main { padding: 22px clamp(14px, 3vw, 34px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+main > * { width: 100%; max-width: 900px; margin-inline: auto }
+.course-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-left: 4px solid var(--slot); padding-left: 13px }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; scrollbar-width: none }
+.tabs button { border: 0; background: none; border-radius: 0; padding: 8px 13px; white-space: nowrap; color: var(--muted); border-bottom: 2.5px solid transparent }
+.tabs button[aria-selected=true] { color: var(--ink); font-weight: 600; border-bottom-color: var(--brass) }
+.tabs button:focus-visible { outline-offset: -3px }
+.view > .quiet { align-self: start }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px }
+
+.chat { flex: 1; min-height: 320px; grid-template-columns: 158px minmax(0, 1fr); padding: 12px; gap: 14px }
+.channels { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); padding-right: 10px; align-items: stretch }
+.channels .quiet { text-align: left; padding-left: 9px }
+.channels button:not(.quiet) { border: 0; background: none; text-align: left; padding: 5px 9px; color: var(--muted) }
+.channels button[aria-current] { background: color-mix(in srgb, var(--brass) 18%, transparent); color: var(--ink); font-weight: 600 }
+.talk { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px } .about { font-size: .88rem }
+.messages { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; padding-right: 6px }
+.messages article { padding: 9px 0 0 } .messages article.joined { padding-top: 2px } .messages article:first-of-type { margin-top: auto }
+.messages header { display: flex; gap: 9px; align-items: baseline } .mine header strong { color: var(--accent) }
+.messages .line { display: flex; gap: 10px; justify-content: space-between; align-items: baseline }
+.messages p, .body { white-space: pre-wrap; overflow-wrap: anywhere }
+.messages .new { animation: rise .35s both }
+.post-menu { display: inline-flex; gap: 6px; flex: none } .messages .post-menu { opacity: 0; transition: opacity .15s }
+.messages article:hover .post-menu, .messages article:focus-within .post-menu { opacity: 1 }
+.composer { display: flex; gap: 8px } .composer textarea { resize: none; field-sizing: content; max-height: 150px }
+
+.question { text-align: left; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 14px; background: var(--surface) }
+.question:hover { transform: translateY(-1px) } .question strong, .question small { display: block; overflow-wrap: anywhere }
+.count { display: grid; justify-items: center; font-size: .82rem; color: var(--muted) } .count b { font-size: 1.3rem; line-height: 1.2; color: var(--ink) } .count.solved small, .count.solved b { color: var(--good) }
+footer { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center }
+.answer { grid-template-columns: auto minmax(0, 1fr); gap: 14px } .answer > div { display: grid; gap: 8px; justify-items: start } .answer.accepted { border-color: var(--good) }
+.vote { display: grid; justify-items: center; line-height: 1.2; align-self: start; padding: 7px 11px } .vote[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
+.badge { justify-self: start; font-size: .85rem; padding: 2px 9px; border-radius: 6px; background: color-mix(in srgb, var(--brass) 16%, transparent) }
+.badge.good { color: var(--good) } .badge.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent) }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px } .chips button { padding: 3px 11px; font-size: .9rem } .chips button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }
+.file { grid-template-columns: auto minmax(0, 1fr); gap: 14px } .file > div { display: grid; gap: 4px; overflow-wrap: anywhere }
+.kind { width: 42px; height: 52px; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--brass); border: 1.5px solid var(--brass); border-radius: 3px 11px 3px 3px }
+.points { margin: 0; padding-left: 20px; display: grid; gap: 12px }
+
+dialog { width: min(480px, calc(100% - 28px)); border: 1px solid var(--brass); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 24px }
+dialog[open] { animation: rise .28s both } dialog::backdrop { background: rgb(20 14 6 / .45) } dialog form { display: grid; gap: 15px }
+.results { display: grid; gap: 8px } .result { text-align: left } .result small { display: block } .results .row input { flex: 1; width: auto; min-width: 140px }
+.toast { position: fixed; top: 14px; left: 50%; translate: -50% 0; z-index: 10; max-width: calc(100% - 28px); padding: 10px 18px; border-radius: 8px; background: var(--ink); color: var(--page); animation: rise .3s both }
+.toast.error { background: light-dark(#8a2b12, #f0a67a) }
+
+.rise { animation: rise .45s both } .r1 { animation-delay: .05s } .r2 { animation-delay: .1s } .r3 { animation-delay: .15s } .r4 { animation-delay: .2s } .r5 { animation-delay: .25s } .r6 { animation-delay: .3s }
+@keyframes rise { from { opacity: 0; transform: translateY(12px) } }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) }
+  nav { flex-direction: row; align-items: center; padding: 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; gap: 10px }
+  .brand { display: none } nav ul { display: flex } .course { white-space: nowrap } .course small { display: none } .join { white-space: nowrap }
+  .who { margin: 0; padding: 0; border: 0; flex-wrap: nowrap } .who span { display: none } .who .quiet { white-space: nowrap }
+  main { padding: 14px }
+  .chat { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) }
+  .channels { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 8px } .channels button { white-space: nowrap }
+  .card { padding: 14px } .question { grid-template-columns: 62px minmax(0, 1fr) }
+}
+@media (hover: none) { .messages .post-menu { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important } }
