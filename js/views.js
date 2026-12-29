@@ -1,8 +1,12 @@
+import { avatar, showProfile } from './profile.js';
 import { h, ask, attempt, confirmFirst, plural, size, toast, when } from './ui.js';
 
 // Each view fills `body` and returns a function that refreshes it when something changes in the course.
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Who posted it and when. The name opens their profile. */
+const byline = ({ backend }, item, more = '') => h('small', { class: 'by' }, avatar(item.author, 'tiny'), h('button', { type: 'button', class: 'quiet', disabled: !item.author.id, onclick: () => showProfile(backend, item.author.id) }, item.author.name), ` ${when(item.at)}${more}`);
 
 function postMenu({ backend, me, course }, type, item, done) {
   const mine = item.author.id === me.id;
@@ -41,7 +45,7 @@ export function chat(ctx) {
     const rows = all.map((m, i) => {
       const prev = all[i - 1], joined = prev && prev.author.id === m.author.id && new Date(m.at) - new Date(prev.at) < 300000;
       return h('article', { class: (joined ? 'joined' : '') + (m.author.id === me.id ? ' mine' : '') + (fresh.has(m.id) ? ' new' : '') },
-        !joined && h('header', {}, h('strong', {}, m.author.name), h('time', {}, when(m.at))), h('div', { class: 'line' }, h('p', {}, m.body), postMenu(ctx, 'message', m, () => { older = older.filter(o => o.id !== m.id); load(); })));
+        !joined && h('header', {}, avatar(m.author), h('button', { class: 'quiet', disabled: !m.author.id, onclick: () => showProfile(backend, m.author.id) }, h('strong', {}, m.author.name)), h('time', {}, when(m.at))), h('div', { class: 'line' }, h('p', {}, m.body), postMenu(ctx, 'message', m, () => { older = older.filter(o => o.id !== m.id); load(); })));
     });
     const more = (older.length ? oldest : shown.length === 50) && h('button', { class: 'quiet', onclick: async e => {
       const batch = await attempt(e.currentTarget, () => backend.call('list_messages', { channel: channel.id, before: all[0].id }));
@@ -77,10 +81,10 @@ export function questions(ctx) {
     if (open || (!force && same(items, last))) return;
     last = items;
     body.replaceChildren(
-      h('div', { class: 'row spread' }, h('p', { class: 'muted' }, 'Questions stay easy to find here, long after a chat has scrolled away.'), h('button', { class: 'primary', onclick: askOne }, 'Ask a Question')),
+      h('div', { class: 'row end' }, h('button', { class: 'primary', onclick: askOne }, 'Ask a Question')),
       ...(items.length ? items.map((q, i) => h('button', { class: `card question rise r${Math.min(i, 6)}`, onclick: () => { open = q.id; loadOne(true); } },
         h('span', { class: 'count' + (q.solved ? ' solved' : '') }, h('b', {}, String(q.answers)), Number(q.answers) === 1 ? 'answer' : 'answers', q.solved && h('small', {}, '✓ Solved')),
-        h('span', {}, h('strong', {}, q.title), h('small', {}, `${q.author.name}, ${when(q.at)}`)))) : [h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'No questions yet. Yours could be the first.'))]));
+        h('span', {}, h('strong', {}, q.title), h('small', { class: 'by' }, avatar(q.author, 'tiny'), `${q.author.name}, ${when(q.at)}`)))) : [h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'No questions yet. Yours could be the first.'))]));
   };
   const askOne = () => ask({ title: 'Ask your classmates', fields: [{ name: 'title', label: 'Question', placeholder: 'One clear sentence', max: 160 }, { name: 'body', label: 'Details', type: 'textarea', required: false, max: 6000 }], action: 'Ask',
     save: async v => { open = await backend.call('ask_question', { course: course.id, ...v }); await loadOne(true); } });
@@ -99,12 +103,12 @@ export function questions(ctx) {
     const act = (name, id) => e => attempt(e.currentTarget, async () => { await backend.call(name, { answer: id }); await loadOne(); });
     body.replaceChildren(
       h('button', { class: 'quiet', onclick: back }, '← All questions'),
-      h('article', { class: 'card' }, h('h3', {}, q.title), q.body && h('p', { class: 'body' }, q.body), h('footer', {}, h('small', {}, `${q.author.name}, ${when(q.at)}`), postMenu(ctx, 'question', q, back))),
+      h('article', { class: 'card' }, h('h3', {}, q.title), q.body && h('p', { class: 'body' }, q.body), h('footer', {}, byline(ctx, q), postMenu(ctx, 'question', q, back))),
       h('h4', {}, plural(q.answers.length, 'answer')),
       ...q.answers.map(a => h('article', { class: 'card answer' + (a.id === q.accepted ? ' accepted' : '') },
         h('button', { class: 'vote', 'aria-pressed': String(a.voted), disabled: a.author.id === me.id, title: a.author.id === me.id ? 'Your own answer' : 'This helped', 'aria-label': `This helped, ${plural(a.votes, 'vote')}`, onclick: act('toggle_vote', a.id) }, '▲', h('b', {}, String(a.votes))),
         h('div', {}, a.id === q.accepted && h('span', { class: 'badge good' }, '✓ This solved it'), h('p', { class: 'body' }, a.body),
-          h('footer', {}, h('small', {}, `${a.author.name}, ${when(a.at)}`), q.author.id === me.id && h('button', { class: 'quiet', onclick: act('accept_answer', a.id) }, a.id === q.accepted ? 'Unmark' : 'This Solved It'), postMenu(ctx, 'answer', a, () => loadOne()))))),
+          h('footer', {}, byline(ctx, a), q.author.id === me.id && h('button', { class: 'quiet', onclick: act('accept_answer', a.id) }, a.id === q.accepted ? 'Unmark' : 'This Solved It'), postMenu(ctx, 'answer', a, () => loadOne()))))),
       h('form', { class: 'card answer-form', onsubmit: async e => { e.preventDefault(); if (await attempt(go, () => backend.call('answer_question', { question: q.id, body: input.value }))) { input.value = ''; await loadOne(true); } } },
         h('label', {}, h('span', {}, 'Your answer'), input), h('div', { class: 'row end' }, go)));
   };
@@ -141,7 +145,7 @@ export function resources(ctx) {
   const card = (r, i) => h('article', { class: `card file rise r${Math.min(i, 6)}` }, h('span', { class: 'kind' }, r.mime === 'application/pdf' ? 'PDF' : r.mime.startsWith('image/') ? 'IMG' : 'TXT'),
     h('div', {}, h('strong', {}, r.title ?? r.file_name),
       r.status === 'sorting' && h('span', { class: 'badge' }, course.moderator ? 'Download it to check it, then approve it' : 'Waiting for a moderator to check it'), r.status === 'held' && h('span', { class: 'badge warn' }, `Hidden: ${r.held_reason}. A moderator will check it.`),
-      h('footer', {}, h('small', {}, `${r.author.name}, ${when(r.at)}, ${size(r.bytes)}`), h('button', { class: 'quiet', onclick: download(r) }, 'Download'),
+      h('footer', {}, byline(ctx, r, `, ${size(r.bytes)}`), h('button', { class: 'quiet', onclick: download(r) }, 'Download'),
         course.moderator && r.status !== 'ready' && [r.kind && h('button', { class: 'quiet', onclick: approve(r) }, 'Approve'), h('button', { class: 'quiet', onclick: () => sortByHand(r) }, 'Change Labels')], postMenu(ctx, 'resource', r, load))));
   const draw = () => {
     const ready = items.filter(r => r.status === 'ready'), waiting = items.filter(r => r.status !== 'ready'), chosen = ready.filter(r => kind === 'all' || r.kind === kind);
@@ -175,9 +179,9 @@ export function guide(ctx) {
     if (last && same(tips, last)) return;
     last = tips;
     body.replaceChildren(
-      h('div', { class: 'row spread' }, h('p', { class: 'muted' }, 'Written by classmates. These are opinions, so your course outline comes first.'), h('button', { class: 'primary', onclick: () => add('tests') }, 'Add a Tip')),
+      h('div', { class: 'row spread' }, h('p', { class: 'muted' }, 'Classmates\' opinions'), h('button', { class: 'primary', onclick: () => add('tests') }, 'Add a Tip')),
       ...PARTS.map(([key, title, hint], i) => { const mine = tips.filter(t => t.section === key); return h('div', { class: `card rise r${i}` }, h('h3', {}, title),
-        mine.length ? h('ul', { class: 'points' }, mine.map(t => h('li', {}, h('p', { class: 'body' }, t.body), h('footer', {}, h('small', {}, `${t.author.name}, ${when(t.at)}`), postMenu(ctx, 'tip', t, load)))))
+        mine.length ? h('ul', { class: 'points' }, mine.map(t => h('li', {}, h('p', { class: 'body' }, t.body), h('footer', {}, byline(ctx, t), postMenu(ctx, 'tip', t, load)))))
           : h('p', { class: 'muted' }, `${hint}. `, h('button', { class: 'quiet', onclick: () => add(key) }, 'Write the first tip'))); }));
   };
   attempt(null, load);

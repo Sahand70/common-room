@@ -9,6 +9,7 @@ export async function demoBackend() {
   for (const name of ['Maya', 'Sam', 'Lee']) {
     people[name] = await addUser(`${name.toLowerCase()}@uwo.ca`);
     await call(people[name], 'save_profile', { name: `${name} (demo)` });
+    await call(people[name], 'edit_profile', { name: `${name} (demo)`, ...{ Maya: { avatar: 'owl', status: 'helping' }, Sam: { avatar: 'whale' }, Lee: {} }[name] });
   }
   let me = people.Sam;
   const tell = table => watchers.forEach(w => w(table));

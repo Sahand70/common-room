@@ -1,10 +1,23 @@
 import { SUPABASE_URL, EMAIL_DOMAIN } from '../config.js';
 import { h, ask, attempt, plural, toast } from './ui.js';
+import { avatar, myProfile, statusBadge } from './profile.js';
 import { chat, questions, resources, guide, moderation } from './views.js';
 
 const root = document.getElementById('app');
 const TABS = { chat: ['Chat', chat], questions: ['Questions', questions], resources: ['Resource Centre', resources], guide: ['Course Guide', guide], moderation: ['Reports', moderation] };
-const app = { backend: null, me: null, courses: [], course: null, tab: 'chat', stop: () => {} };
+const app = { backend: null, me: null, courses: [], course: null, tab: 'chat', profile: false, stop: () => {} };
+
+// Study Timer shows this site inside itself and keeps its own Profile page in step through these two.
+const tellStudyTimer = () => window.webkit?.messageHandlers?.profile?.postMessage(app.me && { name: app.me.name, avatar: app.me.avatar ?? null, status: app.me.status ?? null });
+const saveProfile = async v => { app.me = await app.backend.call('edit_profile', v); tellStudyTimer(); layout(); };
+window.commonRoom = {
+  async saveProfile(v) {
+    const writing = [...document.querySelectorAll('main textarea, dialog')].some(el => el.value || el.open);
+    if (!writing) return saveProfile(v);
+    app.me = await app.backend.call('edit_profile', v); // Redrawing would lose what's being written.
+    tellStudyTimer();
+  },
+};
 
 async function start() {
   try {
@@ -17,8 +30,9 @@ async function start() {
 }
 
 async function enter() {
-  if (!await app.backend.signedIn()) return signIn();
+  if (!await app.backend.signedIn()) { app.me = null; tellStudyTimer(); return signIn(); }
   app.me = await app.backend.call('me', {});
+  tellStudyTimer();
   if (!app.me) return chooseName();
   await refreshCourses();
   layout();
@@ -66,13 +80,13 @@ function layout() {
     h('div', { class: 'shell' },
       h('nav', { 'aria-label': 'Your courses' },
         h('h1', { class: 'brand' }, 'Common Room'),
-        h('ul', {}, app.courses.map(c => h('li', {}, h('button', { class: `course slot${c.slot}`, 'aria-current': c.id === course?.id && 'page', onclick: () => { app.course = c; if (app.tab === 'moderation' && !c.moderator) app.tab = 'chat'; layout(); } },
+        h('ul', {}, app.courses.map(c => h('li', {}, h('button', { class: `course slot${c.slot}`, 'aria-current': c.id === course?.id && !app.profile && 'page', onclick: () => { app.course = c; app.profile = false; if (app.tab === 'moderation' && !c.moderator) app.tab = 'chat'; layout(); } },
           h('span', { class: 'dot' }), h('span', {}, h('strong', {}, c.code), h('small', {}, c.name)))))),
         h('button', { class: 'join', onclick: joinCourse }, 'Join a Course'),
-        h('div', { class: 'who' }, h('span', {}, app.me.name),
-          h('button', { class: 'quiet', onclick: rename }, 'Rename'),
-          !backend.isDemo && h('button', { class: 'quiet', onclick: async () => { await backend.signOut(); app.stop(); signIn(); } }, 'Sign Out'))),
-      h('main', {}, course ? coursePage(course) : h('div', { class: 'card empty' }, h('h2', {}, 'Join your first course'), h('p', { class: 'muted' }, 'Search for a course code. If nobody has added it yet, you can.'), h('button', { class: 'primary', onclick: joinCourse }, 'Join a Course')))));
+        h('div', { class: 'who' }, h('button', { class: 'course', 'aria-label': `Your profile, ${app.me.name}`, 'aria-current': app.profile && 'page', onclick: () => { app.profile = true; layout(); } },
+            avatar(app.me), h('span', {}, h('strong', {}, app.me.name), statusBadge(app.me) || h('small', {}, 'Profile'))),
+          !backend.isDemo && h('button', { class: 'quiet', onclick: async () => { await backend.signOut(); app.stop(); app.me = null; app.profile = false; tellStudyTimer(); signIn(); } }, 'Sign Out'))),
+      h('main', {}, app.profile ? myProfile({ backend, me: app.me, save: saveProfile }) : course ? coursePage(course) : h('div', { class: 'card empty' }, h('h2', {}, 'Join your first course'), h('p', { class: 'muted' }, 'Search for a course code. If nobody has added it yet, you can.'), h('button', { class: 'primary', onclick: joinCourse }, 'Join a Course')))));
 }
 
 function coursePage(course) {
@@ -91,15 +105,10 @@ function coursePage(course) {
 }
 
 function demoBar() {
-  const pick = h('select', { 'aria-label': 'Pretend student', onchange: async e => { app.backend.become(e.target.value); app.course = null; app.tab = 'chat'; await enter(); } },
+  const pick = h('select', { 'aria-label': 'Pretend student', onchange: async e => { app.backend.become(e.target.value); app.course = null; app.profile = false; app.tab = 'chat'; await enter(); } },
     app.backend.people.map(p => h('option', { value: p }, p)));
   pick.value = app.backend.current();
   return h('div', { class: 'demo' }, h('span', {}, 'Demo with pretend students. Nothing here is real, saved or shared.'), h('label', {}, 'You are ', pick));
-}
-
-function rename() {
-  ask({ title: 'Change your display name', fields: [{ name: 'name', label: 'Display name', value: app.me.name, max: 40 }], action: 'Save',
-    save: async v => { app.me = await app.backend.call('save_profile', v); layout(); } });
 }
 
 function joinCourse() {
@@ -111,7 +120,7 @@ function joinCourse() {
     if (!id) return;
     dialog.close();
     await refreshCourses();
-    app.course = app.courses.find(c => c.id === id); app.tab = 'chat';
+    app.course = app.courses.find(c => c.id === id); app.tab = 'chat'; app.profile = false;
     layout();
     toast(`You joined ${app.course.code}.`);
   };
