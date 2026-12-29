@@ -132,6 +132,9 @@ button.name { font: inherit; font-weight: 600; color: var(--ink); padding: 0; te
 .match strong, .match small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .match .dot { background: var(--trim) }
 .whisper { flex: 1; min-height: 320px; grid-template-rows: auto minmax(0, 1fr) auto } .whisper .messages { gap: 6px; outline-offset: -2px } .whisper header { border-bottom: 1px solid var(--line); padding-bottom: 8px }
 .bubble { align-self: flex-start; max-width: 78%; width: fit-content; padding: 7px 13px; border: 1.3px solid var(--line); border-radius: var(--hand); background: var(--side); white-space: pre-wrap; overflow-wrap: anywhere } .bubble.mine { align-self: flex-end; background: var(--accent); border-color: var(--accent); color: var(--on-accent) } details .bubble { margin-top: 6px } details .bubble.mine { margin-left: auto }
+.whisper:has(footer) { grid-template-rows: auto minmax(0, 1fr) auto auto } .whisper footer { border-top: 1px solid var(--line); padding-top: 10px } .whisper footer button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) } .whisper [hidden] { display: none } .ended { text-align: center; margin: 0 }
+.clock { font-variant-numeric: tabular-nums; font-size: 1.15rem } .clock.soon { color: var(--accent) } .drifting { animation: drift 3.2s ease-in-out infinite alternate } @keyframes drift { to { transform: translateY(-12px) rotate(6deg) } }
+.drawings .chip span { padding: 4px; display: grid } .drawings .avatar { width: 46px; height: 46px }
 .whisper .bubble:first-child, .whisper .first { margin-top: auto } .whisper .first { align-self: center } .about-match { display: grid; gap: 8px; justify-items: center; text-align: center } .about-match .badge { justify-self: center }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px } .chips button { padding: 3px 11px; font-size: .9rem } .chips button[aria-pressed=true] { background: var(--accent); color: var(--on-accent) }

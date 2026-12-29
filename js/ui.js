@@ -66,10 +66,11 @@ export function ask({ title, intro, fields, action, save }) {
   const dialog = h('dialog', { 'aria-label': title }, h('form', { onsubmit: async e => {
     e.preventDefault();
     const values = Object.fromEntries(fields.map(f => [f.name, f.type === 'checkbox' ? inputs[f.name].checked : f.type === 'file' ? inputs[f.name].files[0] : inputs[f.name].value.trim()]));
-    if (await attempt(go, () => save(values))) dialog.close();
+    if (await attempt(go, () => save(values))) { keepToasts(); dialog.close(); }
   } }, h('h2', {}, title), intro && h('p', { class: 'muted' }, intro), rows,
     h('div', { class: 'row end' }, h('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'), go)));
-  dialog.addEventListener('close', () => { document.body.append(...dialog.querySelectorAll('.toast')); dialog.remove(); }); // A thank-you outlives its dialog.
+  const keepToasts = () => document.body.append(...dialog.querySelectorAll('.toast')); // A thank-you outlives its dialog.
+  dialog.addEventListener('close', () => { keepToasts(); dialog.remove(); });
   document.body.append(dialog);
   dialog.showModal();
 }

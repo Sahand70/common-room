@@ -3,6 +3,7 @@ import { openDatabase } from './demo-database.js';
 import { mimeOf } from './live-backend.js';
 import { newID } from './ui.js';
 
+export let demo; // The walkthrough uses it to move the clock.
 export async function demoBackend() {
   const { db, as, call, addUser } = await openDatabase();
   const people = {}, files = new Map(), watchers = new Set();
@@ -62,27 +63,30 @@ export async function demoBackend() {
   await call(people.Maya, 'set_role', { course: chem, who: people.Sam, role: 'navigator' });
 
   // Moonlight, with a few people who aren't in the student menu. Two of them already like Sam.
-  const joins = (who, born, gender, wants, seeking, about) => call(who, 'save_moonlight', { born, gender, wants, seeking, about, from_age: 18, to_age: 35, avoid_classmates: false });
-  await joins(people.Sam, '2006-04-12', 'man', ['woman', 'man', 'nonbinary'], 'unsure', 'Will trade lab notes for coffee.');
-  await joins(people.Maya, '2005-09-30', 'woman', ['man', 'nonbinary'], 'serious', 'Night owl. Knows every quiet corner of Weldon.');
-  for (const [name, born, gender, avatar, program, year, seeking, about] of [
-    ['Noor', '2005-02-18', 'nonbinary', 'planet', 'Astronomy', '3', 'casual', 'Meet me at the Cronyn Observatory.'],
-    ['Theo', '2004-07-03', 'man', 'tree', 'Music', '4', 'serious', 'I play cello on the hill when it\'s warm.'],
-    ['Ivy', '2006-01-25', 'woman', 'bird', 'Geography', '2', 'unsure', 'Looking for someone to get lost with. I bring the map.']]) {
+  const moonOf = async id => (await db.query('select moon_id from private.moonlight where user_id = $1', [id])).rows[0].moon_id;
+  const joins = (who, name, avatar, born, gender, wants, seeking, about, show_profile = false) => call(who, 'save_moonlight', { name, avatar, show_profile, born, gender, wants, seeking, about, from_age: 18, to_age: 35, avoid_classmates: false });
+  await joins(people.Sam, 'Comet', 'whale', '2006-04-12', 'man', ['woman', 'man', 'nonbinary'], 'unsure', 'Will trade lab notes for coffee.');
+  await joins(people.Maya, 'Night Owl', 'owl', '2005-09-30', 'woman', ['man', 'nonbinary'], 'serious', 'Night owl. Knows every quiet corner of Weldon.');
+  for (const [name, moon, born, gender, avatar, program, year, seeking, about] of [
+    ['Noor', 'Orbit', '2005-02-18', 'nonbinary', 'planet', 'Astronomy', '3', 'casual', 'Meet me at the Cronyn Observatory.'],
+    ['Theo', 'Low Strings', '2004-07-03', 'man', 'tree', 'Music', '4', 'serious', 'I play cello on the hill when it\'s warm.'],
+    ['Ivy', 'Mapless', '2006-01-25', 'woman', 'bird', 'Geography', '2', 'unsure', 'Looking for someone to get lost with. I bring the map.']]) {
     const id = await addUser(`${name.toLowerCase()}@uwo.ca`);
     await call(id, 'save_profile', { name: `${name} (demo)` });
     await call(id, 'update_profile', { changes: { avatar, program, year } });
-    await joins(id, born, gender, ['woman', 'man', 'nonbinary'], seeking, about);
-    if (name === 'Noor') await call(id, 'swipe', { who: people.Sam, liked: true });
+    await joins(id, moon, avatar, born, gender, ['woman', 'man', 'nonbinary'], seeking, about, name === 'Theo');
+    if (name === 'Noor') await call(id, 'swipe', { who: await moonOf(people.Sam), liked: true });
   }
-  await call(people.Maya, 'swipe', { who: people.Sam, liked: true });
+  await call(people.Maya, 'swipe', { who: await moonOf(people.Sam), liked: true });
 
-  return {
+  return demo = {
     isDemo: true,
+    /** For the walkthrough: moves the ten-minute chats closer to their end. */
+    skip: minutes => db.query('update private.matches set ends_at = ends_at - make_interval(mins => $1) where ends_at is not null', [minutes]),
     people: Object.keys(people),
     current: () => Object.keys(people).find(n => people[n] === me),
     become: name => { me = people[name]; },
-    call: async (name, args) => { const v = await call(me, name, args); if (!/^(list|get|my|find|me)/.test(name)) setTimeout(tell, 0, 'all'); return v; },
+    call: async (name, args) => { const v = await call(me, name, args); if (!/^(list|get|my|find|me$|moonlight_now)/.test(name)) setTimeout(tell, 0, 'all'); return v; },
     signedIn: async () => true,
     signOut: async () => {},
     async upload(course, file, labels) {
