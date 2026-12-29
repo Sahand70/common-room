@@ -42,7 +42,7 @@ function signIn() {
         h('input', { required: true, inputmode: 'numeric', autocomplete: 'one-time-code' }), 'Sign In',
         async code => { await app.backend.checkCode(email, code); await enter(); },
         h('button', { type: 'button', class: 'quiet', onclick: signIn }, 'Use a different email'));
-    });
+    }, h('small', {}, 'Run by students. Not an official Western University site.'));
 }
 
 function chooseName() {
